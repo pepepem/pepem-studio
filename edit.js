@@ -72,6 +72,20 @@ function render() {
   $("list").replaceChildren(...list.map(row));
 }
 
+// WebP非対応（Safariなど）は、透過なしならJPEG、透過ありは小さめのPNG
+function encode(canvas, ctx) {
+  const webp = canvas.toDataURL("image/webp", .85);
+  if (webp.startsWith("data:image/webp")) return webp;
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  let alpha = false;
+  for (let i = 3; i < pixels.length && !alpha; i += 4) alpha = pixels[i] < 255;
+  if (!alpha) return canvas.toDataURL("image/jpeg", .85);
+  const k = Math.min(1, 700 / Math.max(canvas.width, canvas.height));
+  const small = el("canvas", { width: Math.round(canvas.width * k), height: Math.round(canvas.height * k) });
+  small.getContext("2d").drawImage(canvas, 0, 0, small.width, small.height);
+  return small.toDataURL("image/png");
+}
+
 // 長辺を縮小して data URL にする
 $("file").onchange = async () => {
   const file = $("file").files[0];
@@ -81,8 +95,9 @@ $("file").onchange = async () => {
     const bmp = await createImageBitmap(file);
     const k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
     const canvas = el("canvas", { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
-    canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
-    picking(canvas.toDataURL("image/webp", .85));
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    picking(encode(canvas, ctx));
   } catch {
     say("この画像は読み込めませんでした。JPEGかPNGを選んでください");
   }
@@ -106,7 +121,21 @@ $("export").onclick = () => {
   const blob = new Blob([JSON.stringify({ characters: list, settings })], { type: "application/json" });
   const a = el("a", { href: URL.createObjectURL(blob), download: "data.json" });
   a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+};
+function replaceWith(data) {
+  if (!confirm("今の内容を、読み込むデータで置き換えますか？")) return;
+  ({ characters: list, settings } = data);
+  saveSettings(); render(); save();
+}
+$("published").onclick = async () => {
+  try {
+    const res = await fetch("../pepem-arena/data.json", { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    replaceWith(clean(await res.json()));
+  } catch {
+    say("公開中のデータを読み込めませんでした。pepem-arenaにdata.jsonがあるか確認してください");
+  }
 };
 $("import").onclick = () => $("json").click();
 $("json").onchange = async () => {
@@ -115,9 +144,7 @@ $("json").onchange = async () => {
   if (!file) return;
   try {
     const data = clean(JSON.parse(await file.text()));
-    if (!confirm("今の内容を、読み込むJSONで置き換えますか？")) return;
-    ({ characters: list, settings } = data);
-    saveSettings(); render(); save();
+    replaceWith(data);
   } catch {
     say("JSONを読み込めませんでした。このアプリで書き出したファイルを選んでください");
   }
