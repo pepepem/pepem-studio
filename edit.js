@@ -130,11 +130,11 @@ function replaceWith(data) {
 }
 $("published").onclick = async () => {
   try {
-    const res = await fetch("../pepem-arena/data.json", { cache: "no-store" });
+    const res = await fetch("../pepem-collection/data.json", { cache: "no-store" });
     if (!res.ok) throw new Error(res.status);
     replaceWith(clean(await res.json()));
   } catch {
-    say("公開中のデータを読み込めませんでした。pepem-arenaにdata.jsonがあるか確認してください");
+    say("公開中のデータを読み込めませんでした。pepem-collectionにdata.jsonがあるか確認してください");
   }
 };
 $("import").onclick = () => $("json").click();
