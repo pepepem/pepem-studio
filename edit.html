@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>キャラクター編集</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="editor">
+  <a href="index.html">選択画面に戻る</a>
+  <h1>キャラクター編集</h1>
+  <p>変更は自動保存されます。データはこのブラウザ内にだけ残ります。画像は左の枠を押して選びます。</p>
+  <p id="status" role="status"></p>
+  <div class="line"><button id="export">JSONに書き出す</button><button id="import">JSONを読み込む</button></div>
+  <input type="file" id="json" accept=".json,application/json" hidden>
+  <h2>背景</h2>
+  <div class="line">
+    <label>色 <input type="color" id="bg"></label>
+    <label>テーマカラーの濃さ <input type="range" id="tint" min="0" max="60"></label>
+    <button id="bgpick">背景画像を選ぶ</button><button id="bgclear">背景画像を外す</button>
+  </div>
+  <h2>キャラクター</h2>
+  <div id="list"></div>
+  <div class="line">
+    <button id="add">キャラクターを追加</button>
+    <button id="reset">初期状態に戻す</button>
+  </div>
+  <input type="file" id="file" accept="image/*" hidden>
+</div>
+<script src="data.js"></script>
+<script src="store.js"></script>
+<script src="edit.js"></script>
+</body>
+</html>
