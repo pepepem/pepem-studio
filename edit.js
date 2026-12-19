@@ -39,6 +39,27 @@ function stats(c) {
     button("＋ステータス項目", () => change(() => c.stats.push(["固有項目", 5])), { disabled: c.stats.length >= 8 }));
 }
 
+function songFields(c) {
+  const song = c.song || { url: "", title: "", artist: "" };
+  const err = el("p", { className: "err", role: "alert" });
+  const field = (key, placeholder, props = {}) => {
+    const input = el("input", { value: song[key], placeholder, ...props });
+    input.oninput = () => {
+      if (key === "url") {
+        const v = input.value.trim(), ok = v ? nanaUrl(v) : "";
+        err.textContent = v && !ok ? "nanaの投稿URL（https://nana-music.com/…）を入力してください。このURLは保存されません" : "";
+        song.url = ok; // 不正なURLは保存しない
+      } else song[key] = input.value;
+      c.song = song;
+      save();
+    };
+    return input;
+  };
+  return el("div", { className: "song-edit" }, el("span", { textContent: "テーマソング（nana）。URLが空だと非表示" }),
+    field("url", "nanaの投稿URL", { type: "url", maxLength: 300 }),
+    err, field("title", "楽曲タイトル", { maxLength: 80 }), field("artist", "アーティスト名（任意）", { maxLength: 60 }));
+}
+
 function row(c, i) {
   const thumb = el("button", { className: "portrait", ariaLabel: "画像を選ぶ" });
   thumb.style.setProperty("--c", c.color);
@@ -63,7 +84,7 @@ function row(c, i) {
     el("div", { className: "line" },
       bind("input", "emoji", { className: "emo", ariaLabel: "絵文字" }),
       bind("input", "color", { type: "color", ariaLabel: "テーマカラー" })),
-    stats(c), tools));
+    songFields(c), stats(c), tools));
 }
 
 function render() {
@@ -118,7 +139,7 @@ $("bgpick").onclick = () => pick(url => { settings.bgImage = url; saveSettings()
 $("bgclear").onclick = () => { settings.bgImage = ""; saveSettings(); };
 
 $("export").onclick = () => {
-  const blob = new Blob([JSON.stringify({ characters: list, settings })], { type: "application/json" });
+  const blob = new Blob([JSON.stringify(clean({ characters: list, settings }))], { type: "application/json" });
   const a = el("a", { href: URL.createObjectURL(blob), download: "data.json" });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
